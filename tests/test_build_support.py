@@ -27,14 +27,14 @@ class VersionInfoTests(unittest.TestCase):
             build_support.version_tuple("dev")
 
     def test_app_version_is_a_release(self):
-        self.assertEqual(APP_VERSION, "2.0.0")
+        self.assertEqual(APP_VERSION, "2.0.1")
 
     def test_text_uses_app_version_and_product_name(self):
         text = build_support.version_info_text()
         self.assertIn(f"StringStruct('ProductVersion', '{APP_VERSION}')", text)
         self.assertIn(f"StringStruct('FileVersion', '{APP_VERSION}')", text)
         self.assertIn("StringStruct('ProductName', 'YouTube to MP3 Converter')", text)
-        self.assertIn("filevers=(2, 0, 0, 0)", text)
+        self.assertIn("filevers=(2, 0, 1, 0)", text)
         self.assertNotIn("Batch", text)
 
     def test_tracked_file_matches_app_version(self):
