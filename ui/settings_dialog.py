@@ -21,8 +21,10 @@ from PySide6.QtWidgets import (
 from core import cookies
 from core.settings import check_writable
 from ui import theme
+from ui.cookies_help_dialog import CookiesHelpDialog
 from ui.dialog_texts import (
     COOKIES_HELP,
+    COOKIES_HELP_BUTTON,
     NOT_WRITABLE_TEXT,
     SETTINGS_NOT_SAVED_TEXT,
     app_version_text,
@@ -35,7 +37,7 @@ from ui.widgets import ElidedLabel, FlowLayout, WrapLabel, fit_to_content, fitte
 
 ADVANCED_CLOSED = "Show advanced"
 ADVANCED_OPEN = "Hide advanced"
-MIN_WIDTH_CHARS = 60
+MIN_WIDTH_CHARS = 64  # the three cookie buttons fit on one line
 
 
 def _section_title(text: str) -> QLabel:
@@ -120,8 +122,10 @@ class SettingsDialog(QDialog):
         theme.set_role(help_text, "hint")
         advanced.addWidget(help_text)
         self.import_button = _button("Import cookies...")
+        self.cookies_help_button = _button(COOKIES_HELP_BUTTON)
         self.remove_button = _button("Remove")
-        advanced.addWidget(_row(self.import_button, self.remove_button))
+        advanced.addWidget(_row(self.cookies_help_button, self.import_button, self.remove_button))
+        self.cookies_help_dialog: CookiesHelpDialog | None = None
         self.cookie_message = WrapLabel()
         self.cookie_message.hide()
         advanced.addWidget(self.cookie_message)
@@ -152,6 +156,7 @@ class SettingsDialog(QDialog):
         self.reset_button.clicked.connect(self.reset_folder)
         self.advanced_button.toggled.connect(self.set_advanced_open)
         self.import_button.clicked.connect(self.import_cookies)
+        self.cookies_help_button.clicked.connect(self.open_cookies_help)
         self.remove_button.clicked.connect(self.remove_cookies)
         versions.changed.connect(self._on_version)
 
@@ -247,6 +252,19 @@ class SettingsDialog(QDialog):
         result = cookies.remove_cookies(self.services.app_data)
         self._show_cookie_result(result)
         return result.ok
+
+    def open_cookies_help(self) -> CookiesHelpDialog:
+        """Show the cookies.txt how-to (modal, non-blocking: ``open()``)."""
+        dialog = CookiesHelpDialog(self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.setWindowModality(Qt.WindowModality.ApplicationModal)
+        dialog.destroyed.connect(self._forget_cookies_help)
+        self.cookies_help_dialog = dialog
+        dialog.open()
+        return dialog
+
+    def _forget_cookies_help(self) -> None:
+        self.cookies_help_dialog = None
 
     # --- versions -----------------------------------------------------------
 

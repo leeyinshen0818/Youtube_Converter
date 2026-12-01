@@ -39,7 +39,7 @@ _TEXT = {
     ),
     ErrorKind.SIGN_IN: (
         "YouTube asked to confirm you're not a robot",
-        "Wait a few minutes and press Retry. If it keeps happening, import cookies in Settings.",
+        "Wait a few minutes and press Retry. If it keeps happening, open Settings > Show advanced > How to get cookies.txt.",
     ),
     ErrorKind.CONVERTER_MISSING: (
         "The MP3 converter is missing",

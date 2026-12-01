@@ -3,6 +3,7 @@ of Qt so they are easy to test."""
 
 from __future__ import annotations
 
+import html
 from dataclasses import dataclass
 
 from core.cookies import CookieStatus
@@ -17,6 +18,34 @@ SETTINGS_NOT_SAVED_TEXT = "Couldn't remember this choice. It is used until you c
 BLOCKED_TEXT = "Please wait until the current downloads finish."
 UPDATE_INTRO = "If downloads stopped working, updating the download component often fixes it."
 CANCELLING_TEXT = "Cancelling..."
+
+# --- "How to get cookies.txt" help ----------------------------------------------
+COOKIES_HELP_BUTTON = "How to get cookies.txt"
+COOKIES_HELP_TITLE = "How to get cookies.txt"
+ROBOTS_URL = "https://www.youtube.com/robots.txt"
+COPY_LINK_TEXT = "Copy link"
+COPIED_TEXT = "Copied"
+STEP4_ADDRESS_TEXT = f"Address for step 4: {ROBOTS_URL}"
+COOKIES_HELP_INTRO = (
+    "YouTube sometimes asks to confirm you're not a robot. Sending a cookies file can fix it. "
+    "You only need to do this on a computer where this keeps happening."
+)
+COOKIES_HELP_STEPS = (
+    'Install a cookies.txt export extension in your browser. For example: "Get cookies.txt LOCALLY" '
+    'for Chrome or Edge, or "cookies.txt" for Firefox.',
+    "Allow the extension in private windows. In Chrome: open chrome://extensions, click Details "
+    'under the extension, and turn on "Allow in Incognito".',
+    "Open a private (incognito) window and sign in to YouTube. Using a spare Google account is recommended.",
+    f"In the same tab, open {ROBOTS_URL} (press Copy link below to copy this address).",
+    "Click the extension and export the youtube.com cookies as cookies.txt.",
+    "Close the private window completely.",
+    "Back here: Settings > Import cookies... > choose the file, then press Retry on the failed item.",
+)
+COOKIES_HELP_NOTES = (
+    "The cookies file is like a password for your YouTube account. Do not share it, "
+    "and delete the downloaded file after importing.",
+    "If the problem comes back later, repeat these steps.",
+)
 
 _COOKIE_STATUS = {
     CookieStatus.IMPORTED: "Cookies: imported",
@@ -50,6 +79,13 @@ def current_version_text(version: str | None) -> str:
 
 def stage_text(stage: Stage) -> str:
     return _STAGE_TEXT[stage]
+
+
+def cookies_help_html() -> str:
+    """Simple rich text for the help dialog: no links, no sizes, no images."""
+    steps = "".join(f"<li>{html.escape(step)}</li>" for step in COOKIES_HELP_STEPS)
+    notes = "".join(f"<p><b>{html.escape(note)}</b></p>" for note in COOKIES_HELP_NOTES)
+    return f"<p>{html.escape(COOKIES_HELP_INTRO)}</p><ol>{steps}</ol>{notes}"
 
 
 @dataclass(frozen=True)

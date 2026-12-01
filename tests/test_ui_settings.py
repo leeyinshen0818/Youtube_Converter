@@ -26,16 +26,23 @@ from tests.updater_support import (  # noqa: E402
 from ui.dialog_texts import (  # noqa: E402
     BLOCKED_TEXT,
     COOKIES_HELP,
+    COOKIES_HELP_BUTTON,
+    COOKIES_HELP_INTRO,
+    COOKIES_HELP_NOTES,
+    COOKIES_HELP_STEPS,
     NOT_WRITABLE_TEXT,
+    ROBOTS_URL,
     UPDATE_LINK_TEXT,
     app_version_text,
     component_version_text,
     cookie_status_text,
+    cookies_help_html,
     current_version_text,
     progress_state,
     result_text,
     stage_text,
 )
+from ui.cookies_help_dialog import CookiesHelpDialog  # noqa: E402
 from ui.main_window import MainWindow  # noqa: E402
 from ui.services import NOT_INSTALLED, AppServices, VersionCache  # noqa: E402
 
@@ -81,6 +88,34 @@ class DialogTextTests(unittest.TestCase):
         self.assertEqual(progress_state(Stage.VERIFYING, 1, 1).maximum, 0)
         for stage in Stage:
             self.assertNotIn("yt-dlp", stage_text(stage))
+
+    def test_cookies_help_texts(self):
+        self.assertEqual(ROBOTS_URL, "https://www.youtube.com/robots.txt")
+        self.assertEqual(len(COOKIES_HELP_STEPS), 7)
+        self.assertIn("Get cookies.txt LOCALLY", COOKIES_HELP_STEPS[0])
+        self.assertIn("Allow in Incognito", COOKIES_HELP_STEPS[1])
+        self.assertIn(ROBOTS_URL, COOKIES_HELP_STEPS[3])
+        self.assertIn("Retry", COOKIES_HELP_STEPS[6])
+        self.assertEqual(
+            COOKIES_HELP_INTRO,
+            "YouTube sometimes asks to confirm you're not a robot. Sending a cookies file can fix it. "
+            "You only need to do this on a computer where this keeps happening.",
+        )
+        self.assertEqual(COOKIES_HELP_NOTES, (
+            "The cookies file is like a password for your YouTube account. Do not share it, "
+            "and delete the downloaded file after importing.",
+            "If the problem comes back later, repeat these steps.",
+        ))
+        page = cookies_help_html()
+        self.assertEqual(page.count("<li>"), 7)
+        for forbidden in ("<a ", "href", "http-equiv", "px", "pt;", "<img"):
+            self.assertNotIn(forbidden, page)
+
+    def test_sign_in_hint_matches_the_help_button(self):
+        from ui.settings_dialog import ADVANCED_CLOSED
+
+        hint = errors.classify_error("ERROR: Sign in to confirm you're not a bot").hint
+        self.assertIn(f"Settings > {ADVANCED_CLOSED} > {COOKIES_HELP_BUTTON}.", hint)
 
     def test_failed_row_hints_match_the_link(self):
         self.assertEqual(UPDATE_LINK_TEXT, "Downloads not working? Update")
@@ -286,6 +321,72 @@ class SettingsDialogTests(Base):
         self.assertEqual([b.text() for b in box.buttons()], ["Close"])
         dialog.close_button.click()
         self.assertTrue(wait_for(lambda: self.window.settings_dialog is None))  # deleted on close
+
+
+class CookiesHelpTests(Base):
+    def open_help(self):
+        settings = self.window.open_settings()
+        settings.advanced_button.click()
+        process_events()
+        self.assertTrue(settings.cookies_help_button.isVisible())
+        self.assertEqual(settings.cookies_help_button.text(), COOKIES_HELP_BUTTON)
+        settings.cookies_help_button.click()
+        process_events()
+        return settings, settings.cookies_help_dialog
+
+    def test_button_opens_modal_help(self):
+        settings, dialog = self.open_help()
+        self.assertIsInstance(dialog, CookiesHelpDialog)
+        self.assertTrue(dialog.isVisible())
+        self.assertTrue(dialog.isModal())
+        self.assertEqual(dialog.windowTitle(), "How to get cookies.txt")
+        self.assertTrue(settings.isVisible())  # Settings stays open underneath
+        dialog.close_button.click()
+        self.assertTrue(wait_for(lambda: settings.cookies_help_dialog is None))  # deleted on close
+
+    def test_help_sits_next_to_import(self):
+        settings, _dialog = self.open_help()
+        row = settings.import_button.parentWidget()
+        self.assertIs(settings.cookies_help_button.parentWidget(), row)
+        order = [settings.cookies_help_button, settings.import_button, settings.remove_button]
+        self.assertEqual([row.layout().indexOf(button) for button in order], [0, 1, 2])
+
+    def test_all_steps_and_notes_shown(self):
+        _settings, dialog = self.open_help()
+        text = dialog.text.toPlainText()
+        self.assertIn(COOKIES_HELP_INTRO, text)
+        for step in COOKIES_HELP_STEPS:
+            self.assertIn(step, text)
+        for note in COOKIES_HELP_NOTES:
+            self.assertIn(note, text)
+        self.assertTrue(dialog.text.isReadOnly())
+        self.assertFalse(dialog.text.openLinks())
+        self.assertFalse(dialog.text.openExternalLinks())
+        self.assertNotIn("<a ", dialog.text.toHtml())  # no links at all
+
+    def test_copy_link_copies_robots_address(self):
+        from PySide6.QtGui import QGuiApplication
+
+        _settings, dialog = self.open_help()
+        clipboard = QGuiApplication.clipboard()
+        clipboard.setText("something else")
+        dialog.copy_button.click()
+        self.assertEqual(clipboard.text(), "https://www.youtube.com/robots.txt")
+        self.assertEqual(dialog.copy_button.text(), "Copied")
+        dialog._copied_timer.timeout.emit()  # the short delay has passed
+        self.assertEqual(dialog.copy_button.text(), "Copy link")
+
+    def test_small_window_scrolls_and_close_stays_visible(self):
+        from PySide6.QtCore import QRect
+
+        _settings, dialog = self.open_help()
+        dialog.resize(dialog.width(), 1)  # clamped to the minimum height
+        process_events()
+        self.assertGreater(dialog.text.verticalScrollBar().maximum(), 0)
+        for button in (dialog.close_button, dialog.copy_button):
+            box = QRect(button.mapTo(dialog, button.rect().topLeft()), button.size())
+            self.assertTrue(dialog.rect().contains(box), button.text())
+            self.assertGreaterEqual(button.height(), button.minimumHeight())
 
 
 class SaveFolderFlowTests(Base):

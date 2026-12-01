@@ -30,7 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SIZES = ("910x440", "910x512", "1366x728", "1536x864")
 DPRS = ("1.0", "1.25", "1.5")
-CAPTURES = ("empty", "mixed", "links", "settings", "update")
+CAPTURES = ("empty", "mixed", "links", "settings", "cookies_help", "update")
 MIN_QUEUE_ROWS = 3
 SMALLEST = "910x440"
 
@@ -411,6 +411,10 @@ def main_worker(target: str, out: Path) -> int:
         settings.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
         settings.set_advanced_open(True)
         capture_dialog(settings, size, "settings")
+        cookies_help = settings.open_cookies_help()
+        cookies_help.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+        capture_dialog(cookies_help, size, "cookies_help")
+        cookies_help.close()
         settings.close()
         window.services.settings.reset_save_dir()
 

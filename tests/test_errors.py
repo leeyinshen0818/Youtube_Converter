@@ -67,9 +67,13 @@ class FriendlyErrorTests(unittest.TestCase):
                 self.assertNotIn(message, seen)
                 seen.add(message)
 
-    def test_sign_in_hint_points_to_settings(self):
+    def test_sign_in_hint_points_to_cookies_help(self):
         _, hint = friendly_error(CASES[ErrorKind.SIGN_IN][0])
-        self.assertIn("cookies in Settings", hint)
+        self.assertEqual(
+            hint,
+            "Wait a few minutes and press Retry. If it keeps happening, "
+            "open Settings > Show advanced > How to get cookies.txt.",
+        )
 
     def test_raw_text_kept_as_details_without_color_codes(self):
         raw = "\x1b[0;31mERROR:\x1b[0m [youtube] abcdefghijk: Video unavailable\n"

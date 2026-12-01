@@ -121,6 +121,20 @@ class LayoutMatrixTests(unittest.TestCase):
                     with self.subTest(dpr=dpr, size=size, dialog=name):
                         self.assertEqual(dialog["problems"], [])
 
+    def test_cookies_help_close_visible_and_scrolls_when_small(self):
+        """The help text scrolls; Close stays fully visible, unclipped."""
+        for dpr in DPRS:
+            for size in SMALL_SIZES:
+                result = self.results[dpr][size]
+                with self.subTest(dpr=dpr, size=size):
+                    self.assertIn("cookies_help", result["dialogs"])
+                    self.assertTrue(result["dialogs"]["cookies_help"]["close_visible"])
+                    small = result["cookies_help_small"]
+                    self.assertEqual(small["problems"], [])
+                    self.assertTrue(small["close_visible"])
+                    self.assertTrue(small["scrolls"])
+                    self.assertLess(small["size"][1], result["dialogs"]["cookies_help"]["size"][1])
+
     def test_large_screens_show_full_notice(self):
         for dpr in DPRS:
             self.assertFalse(self.results[dpr]["1920x1080"]["compact_notice"])

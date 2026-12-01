@@ -143,7 +143,9 @@ def measure_dialog(dialog: QWidget, app: QApplication) -> dict:
 
 
 def measure_dialogs(window, app: QApplication) -> dict:
-    """Settings (Advanced open, long folder) and Update in its tallest states."""
+    """Settings (Advanced open, long folder), the cookies help (opened from
+    Settings) and Update in its tallest states. Also returns the cookies help
+    squeezed to its minimum height (smaller than its hint, so kept apart)."""
     from core.cookies import CookieResult
     from core.updater import Stage, UpdateKind, UpdateResult
     from ui.dialog_texts import BLOCKED_TEXT
@@ -155,6 +157,21 @@ def measure_dialogs(window, app: QApplication) -> dict:
     settings._show_cookie_result(CookieResult(False, "This doesn't look like a cookies.txt file. Choose another one."))
     settings.versions.set("2025.10.22")
     results = {"settings": measure_dialog(settings, app)}
+
+    # Cookies help: at its own size hint, then squeezed to its minimum height.
+    cookies_help = settings.open_cookies_help()
+    results["cookies_help"] = measure_dialog(cookies_help, app)
+    results["cookies_help"]["close_visible"] = fully_visible(cookies_help, cookies_help.close_button)
+    cookies_help.resize(cookies_help.width(), 1)
+    for _ in range(5):
+        app.processEvents()
+    small = check(cookies_help)
+    small.update(
+        size=list(cookies_help.size().toTuple()),
+        close_visible=fully_visible(cookies_help, cookies_help.close_button),
+        scrolls=cookies_help.text.verticalScrollBar().maximum() > 0,
+    )
+    cookies_help.close()
     settings.close()
 
     update = window.open_update()
@@ -172,7 +189,12 @@ def measure_dialogs(window, app: QApplication) -> dict:
     for _ in range(5):
         app.processEvents()
     results.update(states)
-    return results
+    return results, small
+
+
+def fully_visible(window: QWidget, widget: QWidget) -> bool:
+    box = QRect(widget.mapTo(window, widget.rect().topLeft()), widget.size())
+    return widget.isVisible() and window.rect().contains(box) and widget.height() >= widget.minimumHeight()
 
 
 def main() -> int:
@@ -215,7 +237,7 @@ def main() -> int:
         for _ in range(5):
             app.processEvents()
         result = check(window)
-        dialogs = measure_dialogs(window, app)
+        dialogs, cookies_help_small = measure_dialogs(window, app)
         convert = window.input_panel.convert_button
         top_left = convert.mapTo(window, convert.rect().topLeft())
         convert_rect = QRect(top_left, convert.size())
@@ -243,6 +265,7 @@ def main() -> int:
             ),
             summary=window.queue_panel.summary.text(),
             dialogs=dialogs,
+            cookies_help_small=cookies_help_small,
             settings_button_visible=window.settings_button.isVisible(),
             update_link_visible=window.update_link.isVisible(),
         )

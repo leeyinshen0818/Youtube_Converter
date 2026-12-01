@@ -229,7 +229,7 @@ QFrame[{KIND}="notice"] QLabel {{
     background: transparent;
     border: none;
 }}
-QPlainTextEdit, QListView {{
+QPlainTextEdit, QListView, QTextBrowser {{
     background: {c.card_bg};
     border: 1px solid {c.border};
     border-radius: {r.control}px;
